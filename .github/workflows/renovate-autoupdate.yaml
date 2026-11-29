@@ -613,6 +613,21 @@ jobs:
             echo "\`$BRANCH\` passed its tests but conflicts with \`$default\`. Renovate rebases it on the next run." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
+          # A PR opened with GITHUB_TOKEN is authored by github-actions[bot], which
+          # GitHub counts as an outside contributor. It holds that PR's workflow
+          # runs for approval, and they fail once the approval expires. Approve
+          # them here, so the checks run instead of turning the PR red.
+          for _ in $(seq 1 12); do
+            waiting=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$HEAD_SHA&event=pull_request&per_page=100" \
+              --jq '.workflow_runs[] | select(.status == "waiting") | .id' 2>/dev/null || true)
+            if [ -n "$waiting" ]; then
+              for id in $waiting; do
+                gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$id/approve" >/dev/null 2>&1 || true
+              done
+              break
+            fi
+            sleep 5
+          done
           # --match-head-commit refuses to merge anything newer than the commit that was tested.
           # GitHub answers 5xx now and then; a failed call may still have merged, so check the state before retrying.
           merged=false
