@@ -328,6 +328,13 @@ jobs:
               with:
                   go-version: ${{ inputs.go-version }}
 
+            # The release builds linux/amd64 and linux/arm64 images on one
+            # runner; without QEMU the arm64 apk step dies with exec format error.
+            - name: Set up QEMU
+              uses: docker/setup-qemu-action@v4
+              with:
+                  image: tonistiigi/binfmt:qemu-v8.1.5
+
             - name: Set up Docker Buildx
               uses: docker/setup-buildx-action@v4
               with:
