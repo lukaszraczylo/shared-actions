@@ -645,12 +645,16 @@ jobs:
             for id in $run_ids; do
               state=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" --jq '.conclusion // .status' 2>/dev/null || echo unknown)
               case "$state" in
-                success|failure|cancelled|timed_out|skipped|neutral) ;;
+                success|failure|cancelled|timed_out|skipped|neutral|action_required) ;;
                 *) pending="$pending $id" ;;
               esac
             done
             [ -z "$pending" ] && break
             sleep 15
+          done
+          for id in $run_ids; do
+            state=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" --jq '.conclusion // .status' 2>/dev/null || echo unknown)
+            [ "$state" = action_required ] && echo "::warning::Run $id is still waiting for approval after the approve call."
           done
           # --match-head-commit refuses to merge anything newer than the commit that was tested.
           # GitHub answers 5xx now and then; a failed call may still have merged, so check the state before retrying.
