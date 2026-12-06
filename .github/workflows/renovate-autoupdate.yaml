@@ -624,6 +624,7 @@ jobs:
           # still held or queued with "required approval but was not approved".
           # Log a failed call instead of hiding it.
           run_ids=""
+          found=""
           for _ in $(seq 1 12); do
             if ! all=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$HEAD_SHA&event=pull_request&per_page=100" \
                  --jq '.workflow_runs[] | .id' 2>&1); then
@@ -631,6 +632,7 @@ jobs:
               sleep 5
               continue
             fi
+            [ -n "$all" ] && found=1
             run_ids=$(echo "$all" | tr '\n' ' ')
             held=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$HEAD_SHA&event=pull_request&per_page=100" \
                  --jq '.workflow_runs[] | select(.conclusion == "action_required" or .status == "waiting") | .id' 2>&1) || held=""
@@ -639,10 +641,13 @@ jobs:
                 echo "::warning::Could not approve run $id: $out"
               fi
             done
-            [ -z "$held" ] && break
+            # Keep polling until a run has appeared and none is held: GitHub
+            # creates the runs for a new PR a few seconds after the PR itself,
+            # so "nothing held" also means "nothing created yet".
+            [ -n "$found" ] && [ -z "$held" ] && break
             sleep 10
           done
-          [ -n "$run_ids" ] || echo "::warning::No pull_request run appeared for $HEAD_SHA, so its checks may still need approval."
+          [ -n "$found" ] || echo "::warning::No pull_request run appeared for $HEAD_SHA, so its checks may still need approval."
           for _ in $(seq 1 60); do
             pending=""
             for id in $run_ids; do
