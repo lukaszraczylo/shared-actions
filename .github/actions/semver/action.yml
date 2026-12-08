@@ -20,7 +20,7 @@ runs:
   steps:
     - name: Calculate version
       id: semver
-      uses: lukaszraczylo/semver-generator@v1
+      uses: lukaszraczylo/semver-generator@b55ec672be28a472bdc3fc28e1820aceab2662ec # v1
       with:
         config_file: ${{ inputs.config-file }}
         repository_local: true
