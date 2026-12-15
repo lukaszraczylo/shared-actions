@@ -244,7 +244,8 @@ jobs:
         uses: actions/setup-go@v7
         with:
           go-version: ${{ inputs.go-version }}
-          cache: true
+          # goreleaser check reads only the config; restoring the module cache took most of the timeout.
+          cache: false
 
       - name: Check goreleaser config
         if: hashFiles('.goreleaser.yml', '.goreleaser.yaml') != ''
