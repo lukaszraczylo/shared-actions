@@ -159,7 +159,10 @@ jobs:
       contents: write
       packages: write
       id-token: write
-    timeout-minutes: 60
+    # Must exceed inputs.release-timeout (default 60m): setup and artifact
+    # downloads run before GoReleaser starts, so equal limits let the runner
+    # cancel the step before GoReleaser reports its own timeout.
+    timeout-minutes: 75
     steps:
       - name: Checkout
         uses: actions/checkout@v7
