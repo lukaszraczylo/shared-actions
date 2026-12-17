@@ -24,6 +24,12 @@ on:
         type: string
         default: ""
 
+      go-cache:
+        description: "Restore and save the Go module and build cache with setup-go. Set false on a self-hosted runner that keeps its disk."
+        required: false
+        type: boolean
+        default: true
+
       runner:
         description: "Runner label, or JSON object such as {\"group\":\"ci\",\"labels\":[\"linux\"]} to select a runner group. Falls back to vars.SHARED_ACTIONS_RUNNER, then ubuntu-latest."
         required: false
@@ -93,10 +99,11 @@ jobs:
           fi
 
       - name: Setup Go
+        timeout-minutes: 5
         uses: actions/setup-go@v7
         with:
           go-version: ${{ inputs.go-version }}
-          cache: true
+          cache: ${{ inputs.go-cache }}
 
       - name: Install staticcheck
         run: go install honnef.co/go/tools/cmd/staticcheck@latest
@@ -137,10 +144,11 @@ jobs:
           fi
 
       - name: Setup Go
+        timeout-minutes: 5
         uses: actions/setup-go@v7
         with:
           go-version: ${{ inputs.go-version }}
-          cache: true
+          cache: ${{ inputs.go-cache }}
 
       - name: Run TruffleHog
         uses: trufflesecurity/trufflehog@main
@@ -200,10 +208,11 @@ jobs:
           fi
 
       - name: Setup Go
+        timeout-minutes: 5
         uses: actions/setup-go@v7
         with:
           go-version: ${{ inputs.go-version }}
-          cache: true
+          cache: ${{ inputs.go-cache }}
 
       - name: Install gosec
         run: go install github.com/securego/gosec/v2/cmd/gosec@latest
@@ -241,6 +250,7 @@ jobs:
           fi
 
       - name: Setup Go
+        timeout-minutes: 5
         uses: actions/setup-go@v7
         with:
           go-version: ${{ inputs.go-version }}
@@ -281,10 +291,11 @@ jobs:
           fi
 
       - name: Setup Go
+        timeout-minutes: 5
         uses: actions/setup-go@v7
         with:
           go-version: ${{ inputs.go-version }}
-          cache: true
+          cache: ${{ inputs.go-cache }}
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4
@@ -332,10 +343,11 @@ jobs:
           fi
 
       - name: Setup Go
+        timeout-minutes: 5
         uses: actions/setup-go@v7
         with:
           go-version: ${{ inputs.go-version }}
-          cache: true
+          cache: ${{ inputs.go-cache }}
 
       - name: Run tests with coverage
         env:
