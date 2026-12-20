@@ -37,6 +37,7 @@ jobs:
 | Input | Default | Description |
 |-------|---------|-------------|
 | `go-version` | `>=1.24` | Go version |
+| `go-cache` | `true` | Restore the Go module and build cache. Set `false` on a self-hosted runner that keeps its disk. |
 | `semver-config` | `semver.yaml` | Path to semver config |
 | `docker-enabled` | `false` | Enable Docker builds |
 | `docker-registry` | `ghcr.io` | Docker registry |
@@ -61,6 +62,7 @@ jobs:
 | Input | Default | Description |
 |-------|---------|-------------|
 | `go-version` | `>=1.24` | Go version |
+| `go-cache` | `true` | Restore the Go module and build cache. Set `false` on a self-hosted runner that keeps its disk. |
 | `semver-config` | `semver.yaml` | Path to semver config |
 | `rolling-release-tag` | `""` | Rolling release tag |
 | `node-enabled` | `false` | Enable Node.js |

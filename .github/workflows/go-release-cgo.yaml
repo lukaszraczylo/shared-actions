@@ -8,6 +8,11 @@ on:
                 required: false
                 type: string
                 default: ">=1.24"
+            go-cache:
+                description: "Restore and save the Go module and build cache with setup-go. Set false on a self-hosted runner that keeps its disk."
+                required: false
+                type: boolean
+                default: true
             semver-config:
                 description: "Path to semver config file"
                 required: false
@@ -146,6 +151,7 @@ jobs:
               with:
                   go-version: ${{ inputs.go-version }}
                   build-tags: "fts5"
+                  go-cache: ${{ inputs.go-cache }}
 
     frontend:
         name: Build Frontend
@@ -250,7 +256,7 @@ jobs:
               uses: actions/setup-go@v7
               with:
                   go-version: ${{ inputs.go-version }}
-                  cache: true
+                  cache: ${{ inputs.go-cache }}
 
             - name: Download frontend artifact
               if: inputs.node-enabled && inputs.node-embed-path != ''
@@ -331,6 +337,7 @@ jobs:
               uses: actions/setup-go@v7
               with:
                   go-version: ${{ inputs.go-version }}
+                  cache: ${{ inputs.go-cache }}
 
             # The release builds linux/amd64 and linux/arm64 images on one
             # runner; without QEMU the arm64 apk step dies with exec format error.

@@ -45,6 +45,12 @@ jobs:
         with:
           working-directory: testdata/selftest/go
 
+      - name: Run the go-test action without the Go cache
+        uses: ./.github/actions/go-test
+        with:
+          working-directory: testdata/selftest/go
+          go-cache: false
+
   selftest-node-build:
     name: Self-test node-build action
     runs-on: ubuntu-latest
