@@ -42,7 +42,7 @@ git push -q origin main
 # setup builds branch deps-autoupdate/<name> from the current main; run_case
 # then runs the script against it and prints "skip=<value> head=<sha>".
 run_case() {
-  local name="$1" setup="$2" base_sha="${3:-$BASE}" branch="deps-autoupdate/$1" out
+  local name="$1" setup="$2" base_sha="${3-$BASE}" branch="deps-autoupdate/$1" out
   reset_base
   "$setup" "$branch"
   git push -q origin "$branch"
@@ -127,6 +127,7 @@ if BRANCH=deps-autoupdate/unpushed BASE_SHA="$BASE" GITHUB_OUTPUT="$work/out-unp
   cat "$work/log-unpushed" >&2
   exit 1
 fi
-echo "ok unpushed exit nonzero"
+[ ! -s "$work/out-unpushed" ] || { echo "FAIL unpushed: wrote output before failing" >&2; cat "$work/out-unpushed" >&2; exit 1; }
+echo "ok unpushed exit nonzero, no output"
 
 echo "renovate-merge self-test passed"
