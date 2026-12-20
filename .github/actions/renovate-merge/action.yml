@@ -1,0 +1,33 @@
+name: "Renovate merge"
+description: "Decide whether an update branch can be tested, and merge it locally into the default branch checkout when it can"
+
+inputs:
+  branch:
+    description: "Update branch to merge"
+    required: true
+  base-sha:
+    description: "Default branch commit recorded before Renovate ran. A branch that does not contain it was not updated this run."
+    required: false
+    default: ""
+
+outputs:
+  head:
+    description: "Commit sha of the update branch"
+    value: ${{ steps.merge.outputs.head }}
+  subject:
+    description: "Subject of the update branch head commit"
+    value: ${{ steps.merge.outputs.subject }}
+  skip:
+    description: "true when the branch is already merged, behind with no hand edits, conflicts, or has a stale lockfile"
+    value: ${{ steps.merge.outputs.skip }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Merge the update branch locally
+      id: merge
+      shell: bash
+      env:
+        BRANCH: ${{ inputs.branch }}
+        BASE_SHA: ${{ inputs.base-sha }}
+      run: bash "${{ github.action_path }}/renovate-merge.sh"
