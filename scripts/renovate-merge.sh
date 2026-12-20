@@ -13,7 +13,7 @@
 # example minimumReleaseAge). Testing it would test stale dependencies. A
 # branch that someone edited by hand is the exception: Renovate never rebases
 # a modified branch, so it is tested even when behind.
-set -u
+set -eu
 
 : "${BRANCH:?BRANCH is required}"
 OUT="${GITHUB_OUTPUT:-/dev/stdout}"
@@ -35,7 +35,11 @@ if git merge-base --is-ancestor FETCH_HEAD HEAD; then
   exit 0
 fi
 
-if [ -n "${BASE_SHA:-}" ] && git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null \
+# Only judge the branch behind while BASE_SHA is still in the default branch's
+# history: after a force-push or history rewrite it is no longer an ancestor of
+# HEAD, and every freshly rebased branch would look behind.
+if [ -n "${BASE_SHA:-}" ] && git cat-file -e -- "${BASE_SHA}^{commit}" 2>/dev/null \
+   && git merge-base --is-ancestor -- "$BASE_SHA" HEAD \
    && ! git merge-base --is-ancestor -- "$BASE_SHA" FETCH_HEAD; then
   # Commits on the branch that are not in the default branch.
   authors=$(git log --format=%ae FETCH_HEAD --not HEAD)

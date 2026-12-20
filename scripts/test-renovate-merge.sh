@@ -22,7 +22,7 @@ commit_as() { # <email> <file> <content> <message>
   echo "$3" > "$2"
   git add "$2"
   GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL="$1" GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL="$1" \
-    git commit -qm "$4"
+    git commit -qm "$4" >/dev/null
 }
 
 # Reset main and origin to a clean two-commit base: first, second.
@@ -85,6 +85,17 @@ setup_conflict() { # hand-edited branch on BASE~1 that conflicts with main: skip
   git checkout -q main
 }
 
+setup_rewritten_base() { # default branch history rewritten; branch rebased onto new head: tested
+  git checkout -q --orphan rewritten
+  commit_as "$HUMAN" base.txt newroot "new root"
+  commit_as "$HUMAN" main.txt rewritten "main rewritten"
+  git branch -q -M rewritten main
+  git push -q -f origin main
+  git checkout -q -b "$1" main
+  commit_as "$BOT" dep.txt v2 "chore(deps): update"
+  git checkout -q main
+}
+
 check() { # <case> <want> <skip value>
   local name="$1" want="$2" got="$3"
   if [ "$got" != "$want" ]; then
@@ -101,5 +112,21 @@ res=$(run_case edited setup_hand_edited); check edited false "${res%% *}"
 res=$(run_case merged setup_merged); check merged true "${res%% *}"
 res=$(run_case conflict setup_conflict); check conflict true "${res%% *}"
 res=$(run_case badbase setup_stale 0000000000000000000000000000000000000000); check badbase false "${res%% *}"
+res=$(run_case emptybase setup_fresh ""); check emptybase false "${res%% *}"
+res=$(run_case rewritten setup_rewritten_base); check rewritten false "${res%% *}"
+
+# A fetch failure must fail the step, not merge the wrong checkout.
+reset_base
+git checkout -q -b deps-autoupdate/unpushed "$BASE"
+commit_as "$BOT" dep.txt v2 "chore(deps): update"
+git checkout -q main
+: > "$work/out-unpushed"
+if BRANCH=deps-autoupdate/unpushed BASE_SHA="$BASE" GITHUB_OUTPUT="$work/out-unpushed" \
+   bash "$script" >"$work/log-unpushed" 2>&1; then
+  echo "FAIL unpushed: fetch failure did not fail the script" >&2
+  cat "$work/log-unpushed" >&2
+  exit 1
+fi
+echo "ok unpushed exit nonzero"
 
 echo "renovate-merge self-test passed"
