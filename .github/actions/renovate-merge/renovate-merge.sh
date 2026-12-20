@@ -4,7 +4,7 @@
 #
 # Usage (from the repository checkout, on the default branch):
 #   BRANCH=deps-autoupdate/batch BASE_SHA=<run-start default branch sha> \
-#     GITHUB_OUTPUT=<output file> scripts/renovate-merge.sh
+#     GITHUB_OUTPUT=<output file> renovate-merge.sh
 #
 # Writes head, subject and skip (true|false) to GITHUB_OUTPUT.
 #

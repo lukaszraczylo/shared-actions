@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Self-test for scripts/renovate-merge.sh: exercises the skip/merge decisions
+# Self-test for .github/actions/renovate-merge/renovate-merge.sh: exercises the skip/merge decisions
 # against a throwaway git repository with a bare origin.
 set -euo pipefail
 
