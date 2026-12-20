@@ -70,6 +70,24 @@ jobs:
       - name: Run the merge/skip decision self-test
         run: bash scripts/test-renovate-merge.sh
 
+      # The reusable workflow calls the action from @main, so exercise the
+      # composite action on this branch from a checkout shaped like a caller's.
+      - name: Self-test the renovate-merge action
+        run: |
+          git init -q caller && cd caller
+          git config user.name t && git config user.email t@e
+          echo a > f && git add f && git commit -qm base
+          git init -q --bare ../origin.git && git remote add origin ../origin.git
+          git push -q origin HEAD:main
+          git checkout -q -b deps-autoupdate/batch
+          echo b > dep && git add dep && git commit -qm "chore(deps): update"
+          git push -q origin deps-autoupdate/batch
+          git checkout -q main
+          : > "$RUNNER_TEMP/out"
+          BRANCH=deps-autoupdate/batch BASE_SHA=$(git rev-parse main) GITHUB_OUTPUT="$RUNNER_TEMP/out" \
+            bash "$GITHUB_WORKSPACE/.github/actions/renovate-merge/renovate-merge.sh"
+          grep -qx 'skip=false' "$RUNNER_TEMP/out"
+
   selftest-node-pr:
     name: Self-test node-pr workflow
     uses: ./.github/workflows/node-pr.yaml

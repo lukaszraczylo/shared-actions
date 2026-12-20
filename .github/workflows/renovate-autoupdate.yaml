@@ -331,16 +331,17 @@ jobs:
           fetch-depth: 0
           lfs: ${{ inputs.lfs }}
 
+      # The default branch commit recorded before Renovate ran. A branch that
+      # does not contain it was not updated or rebased this run (Renovate skips
+      # a branch whose update is pending, e.g. minimumReleaseAge), so testing it
+      # would test stale dependencies. Hand-edited branches are tested even when
+      # behind: Renovate cannot rebase a modified branch.
       - name: Merge the update branch locally
         id: merge
-        env:
-          # The default branch commit recorded before Renovate ran. A branch that
-          # does not contain it was not updated or rebased this run (Renovate
-          # skips a branch whose update is pending, e.g. minimumReleaseAge), so
-          # testing it would test stale dependencies. Hand-edited branches are
-          # tested even when behind: Renovate cannot rebase a modified branch.
-          BASE_SHA: ${{ needs.renovate.outputs.base-sha }}
-        run: scripts/renovate-merge.sh
+        uses: lukaszraczylo/shared-actions/.github/actions/renovate-merge@main
+        with:
+          branch: ${{ matrix.branch }}
+          base-sha: ${{ needs.renovate.outputs.base-sha }}
 
       - name: Run workflow prepare script
         if: steps.merge.outputs.skip != 'true'

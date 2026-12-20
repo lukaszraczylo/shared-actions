@@ -4,7 +4,7 @@
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
-script="$here/renovate-merge.sh"
+script="$here/../.github/actions/renovate-merge/renovate-merge.sh"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
