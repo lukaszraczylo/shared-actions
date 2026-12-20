@@ -59,6 +59,17 @@ jobs:
           build-script: cd testdata/selftest/node && npm ci && npm run build
           cache-dependency-path: testdata/selftest/node/package-lock.json
 
+  selftest-renovate-merge:
+    name: Self-test renovate-merge script
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Run the merge/skip decision self-test
+        run: bash scripts/test-renovate-merge.sh
+
   selftest-node-pr:
     name: Self-test node-pr workflow
     uses: ./.github/workflows/node-pr.yaml
@@ -72,7 +83,7 @@ jobs:
   validate:
     name: validate
     if: always()
-    needs: [static, selftest-go, selftest-node-build, selftest-node-pr]
+    needs: [static, selftest-go, selftest-node-build, selftest-node-pr, selftest-renovate-merge]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
