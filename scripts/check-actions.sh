@@ -100,9 +100,26 @@ check_refs() {
   done <<<"$uses"
 }
 
+# The release workflows call the go-test action and setup-go on self-hosted runners.
+# Every such step must thread the go-cache input, or a caller cannot turn the cache off.
+check_go_cache() {
+  local file step uses with_block n
+  for file in .github/workflows/go-release.yaml .github/workflows/go-release-cgo.yaml; do
+    [ -f "$file" ] || continue
+    # Every `uses: .../go-test` call and every `uses: actions/setup-go` step needs a `go-cache`/`cache` line.
+    while IFS= read -r n; do
+      with_block=$(sed -n "${n},$((n+8))p" "$file")
+      if ! printf '%s\n' "$with_block" | grep -qE 'go-cache: \$\{\{ inputs\.go-cache \}\}|cache: \$\{\{ inputs\.go-cache \}\}'; then
+        problem "$file:$n does not thread inputs.go-cache into this step"
+      fi
+    done < <(grep -nE 'uses: .*(actions/go-test|actions/setup-go)' "$file" | cut -d: -f1)
+  done
+}
+
 rm -f "$marker"
 run_actionlint
 check_refs
+check_go_cache
 
 if [ "$fail" -ne 0 ]; then
   if [ "$mode" = --renovate ]; then

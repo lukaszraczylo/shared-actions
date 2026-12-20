@@ -37,6 +37,7 @@ jobs:
 | Input | Default | Description |
 |-------|---------|-------------|
 | `go-version` | `>=1.24` | Go version |
+| `go-cache` | `true` | Restore the Go module and build cache. Set `false` on a self-hosted runner that keeps its disk. |
 | `semver-config` | `semver.yaml` | Path to semver config |
 | `docker-enabled` | `false` | Enable Docker builds |
 | `docker-registry` | `ghcr.io` | Docker registry |
@@ -61,6 +62,7 @@ jobs:
 | Input | Default | Description |
 |-------|---------|-------------|
 | `go-version` | `>=1.24` | Go version |
+| `go-cache` | `true` | Restore the Go module and build cache. Set `false` on a self-hosted runner that keeps its disk. |
 | `semver-config` | `semver.yaml` | Path to semver config |
 | `rolling-release-tag` | `""` | Rolling release tag |
 | `node-enabled` | `false` | Enable Node.js |
@@ -76,7 +78,7 @@ Pull request checks: tests, linting, security scans.
 - The `report` job posts one sticky comment with every check's result and coverage, and fails if any check fails or coverage is below `coverage-threshold`. Require `PR Checks Report` in branch protection.
 - A push to a branch with an open PR skips the duplicate run; stale runs on the same branch are cancelled.
 - Fork PRs cannot receive the comment; the report still lands in the job summary.
-- `go-cache` (default `true`) turns the `setup-go` module and build cache off. Set it to `false` on a self-hosted runner that keeps its disk: the cache then holds data that is already local, and a restore can end at the job time limit.
+- `go-cache` (default `true`) turns the `setup-go` module and build cache on. Set it to `false` on a self-hosted runner that keeps its disk: the cache then holds data that is already local, and a restore can fail on files already there or end at the job time limit.
 - Each `Setup Go` step stops after 5 minutes, so a slow restore fails early.
 
 ```yaml
@@ -247,7 +249,7 @@ Run Go tests.
 - uses: lukaszraczylo/shared-actions/.github/actions/go-test@main
   with:
     go-version: ">=1.24"
-    cgo-enabled: "1"  # optional, default "0"
+    go-cache: "false"  # optional, default "true"; set false on a self-hosted runner
 ```
 
 ### `actions/semver`

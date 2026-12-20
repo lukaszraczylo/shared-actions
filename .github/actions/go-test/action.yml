@@ -14,6 +14,10 @@ inputs:
     description: "Build tags to pass to go test (e.g., 'fts5')"
     required: false
     default: ""
+  go-cache:
+    description: "Restore and save the Go module and build cache with setup-go. Set false on a self-hosted runner that keeps its disk."
+    required: false
+    default: "true"
 
 runs:
   using: "composite"
@@ -22,6 +26,7 @@ runs:
       uses: actions/setup-go@v7
       with:
         go-version: ${{ inputs.go-version }}
+        cache: ${{ inputs.go-cache }}
 
     - name: Run tests
       shell: bash

@@ -8,6 +8,11 @@ on:
         required: false
         type: string
         default: ">=1.24"
+      go-cache:
+        description: "Restore and save the Go module and build cache with setup-go. Set false on a self-hosted runner that keeps its disk."
+        required: false
+        type: boolean
+        default: true
       semver-config:
         description: "Path to semver config file"
         required: false
@@ -120,6 +125,7 @@ jobs:
         uses: lukaszraczylo/shared-actions/.github/actions/go-test@main
         with:
           go-version: ${{ inputs.go-version }}
+          go-cache: ${{ inputs.go-cache }}
 
   version:
     name: Calculate Version
@@ -190,6 +196,7 @@ jobs:
         uses: actions/setup-go@v7
         with:
           go-version: ${{ inputs.go-version }}
+          cache: ${{ inputs.go-cache }}
 
       # Docker setup (optional)
       - name: Set up QEMU
