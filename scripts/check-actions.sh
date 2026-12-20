@@ -116,10 +116,26 @@ check_go_cache() {
   done
 }
 
+# The Node workflows activate a pnpm version with Corepack. On self-hosted runners
+# $HOME is shared across concurrent jobs, so without a job-local COREPACK_HOME one
+# job's `corepack prepare --activate` changes the pnpm another job resolves.
+check_corepack_home() {
+  local file count
+  for file in .github/workflows/renovate-autoupdate.yaml .github/workflows/node-pr.yaml; do
+    [ -f "$file" ] || continue
+    # Both the install step and the script step call pnpm; each needs the env.
+    count=$(grep -cE '^[[:space:]]+COREPACK_HOME: \$\{\{ runner\.temp \}\}/corepack' "$file")
+    if [ "$count" -lt 2 ]; then
+      problem "$file must set COREPACK_HOME to runner.temp/corepack on both the install and script steps (found $count)"
+    fi
+  done
+}
+
 rm -f "$marker"
 run_actionlint
 check_refs
 check_go_cache
+check_corepack_home
 
 if [ "$fail" -ne 0 ]; then
   if [ "$mode" = --renovate ]; then
