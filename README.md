@@ -78,7 +78,7 @@ Pull request checks: tests, linting, security scans.
 - The `report` job posts one sticky comment with every check's result and coverage, and fails if any check fails or coverage is below `coverage-threshold`. Require `PR Checks Report` in branch protection.
 - A push to a branch with an open PR skips the duplicate run; stale runs on the same branch are cancelled.
 - Fork PRs cannot receive the comment; the report still lands in the job summary.
-- `go-cache` (default `true`) turns the `setup-go` module and build cache off. Set it to `false` on a self-hosted runner that keeps its disk: the cache then holds data that is already local, and a restore can end at the job time limit.
+- `go-cache` (default `true`) turns the `setup-go` module and build cache on. Set it to `false` on a self-hosted runner that keeps its disk: the cache then holds data that is already local, and a restore can fail on files already there or end at the job time limit.
 - Each `Setup Go` step stops after 5 minutes, so a slow restore fails early.
 
 ```yaml
