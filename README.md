@@ -249,7 +249,7 @@ Run Go tests.
 - uses: lukaszraczylo/shared-actions/.github/actions/go-test@main
   with:
     go-version: ">=1.24"
-    cgo-enabled: "1"  # optional, default "0"
+    go-cache: "false"  # optional, default "true"; set false on a self-hosted runner
 ```
 
 ### `actions/semver`
