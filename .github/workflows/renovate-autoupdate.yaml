@@ -333,6 +333,12 @@ jobs:
 
       - name: Merge the update branch locally
         id: merge
+        env:
+          # The default branch commit recorded before Renovate ran. A branch that
+          # does not contain it was not updated or rebased this run (Renovate
+          # skips a branch whose update is pending, e.g. minimumReleaseAge), so
+          # testing it would test stale dependencies.
+          BASE_SHA: ${{ needs.renovate.outputs.base-sha }}
         run: |
           git config user.name "Lukasz Raczylo"
           git config user.email "lukasz@raczylo.com"
@@ -341,6 +347,9 @@ jobs:
           echo "subject=$(git log -1 --format=%s FETCH_HEAD)" >> "$GITHUB_OUTPUT"
           if git merge-base --is-ancestor FETCH_HEAD HEAD; then
             echo "::notice::$BRANCH is already in the default branch."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif [ -n "$BASE_SHA" ] && ! git merge-base --is-ancestor "$BASE_SHA" FETCH_HEAD; then
+            echo "::warning::$BRANCH is behind the default branch (it does not contain $BASE_SHA), so Renovate did not update it this run. Renovate rebases it on the next run."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           elif git merge --no-ff --no-commit FETCH_HEAD; then
             # A lockfile that both sides changed merges as text and can be broken. Renovate regenerates it on the next run.
