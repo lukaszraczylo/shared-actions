@@ -492,6 +492,10 @@ jobs:
         env:
           PM: ${{ steps.detect.outputs.pm }}
           PNPM_VERSION: ${{ inputs.pnpm-version }}
+          # Self-hosted runners share $HOME, so Corepack's lastKnownGood.json is
+          # shared too: a concurrent job pinning another pnpm version would change
+          # the version this job's pnpm calls resolve. Keep Corepack state per job.
+          COREPACK_HOME: ${{ runner.temp }}/corepack
         run: |
           set -o pipefail
           {
@@ -523,6 +527,7 @@ jobs:
           REQUIRE_TESTS: ${{ inputs.require-node-tests }}
           NODE_WORKSPACE: ${{ inputs.node-workspace }}
           NODE_PACKAGES: ${{ inputs.node-packages }}
+          COREPACK_HOME: ${{ runner.temp }}/corepack
         run: |
           set -o pipefail
           log="$RUNNER_TEMP/test-output.log"

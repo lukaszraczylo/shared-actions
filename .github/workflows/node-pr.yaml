@@ -190,6 +190,10 @@ jobs:
         env:
           PM: ${{ steps.detect.outputs.pm }}
           PNPM_VERSION: ${{ inputs.pnpm-version }}
+          # Self-hosted runners share $HOME, so Corepack's lastKnownGood.json is
+          # shared too: a concurrent job pinning another pnpm version would change
+          # the version this job's pnpm calls resolve. Keep Corepack state per job.
+          COREPACK_HOME: ${{ runner.temp }}/corepack
         run: |
           # Install without updating the lockfile, so a lockfile that does not match package.json fails.
           case "$PM" in
@@ -217,6 +221,7 @@ jobs:
           REQUIRE_TESTS: ${{ inputs.require-tests }}
           WORKSPACE: ${{ inputs.workspace }}
           PACKAGES: ${{ inputs.packages }}
+          COREPACK_HOME: ${{ runner.temp }}/corepack
         run: |
           # A single project is the one package ".". A workspace is each listed package.
           packages=(.)
