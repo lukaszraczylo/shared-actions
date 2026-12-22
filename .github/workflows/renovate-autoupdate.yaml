@@ -270,6 +270,12 @@ jobs:
               )
             }
             | if $ENV.NPMRC != "" then .npmrc = $ENV.NPMRC | .customEnvVariables = {NPM_CONFIG_USERCONFIG: $ENV.RENOVATE_NPMRC_FILE} else . end' > "$CONFIG_FILE"
+          # The Renovate container bind-mounts this file and runs as its own uid (12021),
+          # so the file must be readable regardless of the runner service's umask. A
+          # runner with a strict umask (the mac-mini) otherwise leaves it 0600 and Renovate
+          # dies with "Error parsing config file" (EACCES). The NPMRC write above already
+          # guards its umask; this one did not.
+          chmod a+r "$CONFIG_FILE"
           jq 'if has("npmrc") then .npmrc = "<redacted>" else . end' "$CONFIG_FILE"
 
       - name: Run Renovate
