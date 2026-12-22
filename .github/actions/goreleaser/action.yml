@@ -56,6 +56,9 @@ runs:
 
     - name: Install cosign
       uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      with:
+        # Runners on one host can share $HOME, the default location.
+        install-dir: ${{ runner.temp }}/cosign
 
     - name: Run GoReleaser (full)
       if: inputs.mode == 'full'
