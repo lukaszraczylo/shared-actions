@@ -18,12 +18,49 @@ outputs:
 runs:
   using: "composite"
   steps:
+    # Run the released binary instead of a Docker action image. A container
+    # action is pulled by the runner before any step runs, using the runner's
+    # own Docker config; a stale ghcr token left there (for example by a killed
+    # docker/login-action job) then fails the whole job with HTTP 403.
     - name: Calculate version
       id: semver
-      uses: lukaszraczylo/semver-generator@4fdf145a5b0d185e9d90ac052795ece35c403200 # v1
-      with:
-        config_file: ${{ inputs.config-file }}
-        repository_local: true
+      shell: bash
+      env:
+        SEMVER_CONFIG: ${{ inputs.config-file }}
+        SEMVER_VERSION: "1.18.82"
+      run: |
+        set -euo pipefail
+        case "$(uname -s)" in
+          Linux) os=linux ;;
+          Darwin) os=darwin ;;
+          *) echo "unsupported OS: $(uname -s)" >&2; exit 1 ;;
+        esac
+        case "$(uname -m)" in
+          x86_64 | amd64) arch=amd64 ;;
+          aarch64 | arm64) arch=arm64 ;;
+          *) echo "unsupported arch: $(uname -m)" >&2; exit 1 ;;
+        esac
+        base="https://github.com/lukaszraczylo/semver-generator/releases/download/v${SEMVER_VERSION}"
+        dir="${RUNNER_TEMP}/semver-generator-${SEMVER_VERSION}"
+        mkdir -p "$dir"
+        asset="semver-generator-${os}-${arch}.tar.gz"
+        curl -fsSL --retry 3 -o "${dir}/${asset}" "${base}/${asset}"
+        curl -fsSL --retry 3 -o "${dir}/semver-generator-checksums.txt" "${base}/semver-generator-checksums.txt"
+        if command -v sha256sum >/dev/null 2>&1; then
+          sum_cmd=(sha256sum -c -)
+        else
+          sum_cmd=(shasum -a 256 -c -)
+        fi
+        (cd "$dir" && grep " ${asset}\$" semver-generator-checksums.txt | "${sum_cmd[@]}")
+        tar -xzf "${dir}/${asset}" -C "$dir" semver-generator
+        out=$("${dir}/semver-generator" generate -l -c "${SEMVER_CONFIG}")
+        echo "$out"
+        version=$(printf '%s\n' "$out" | sed -n 's/^SEMVER //p' | tail -n 1)
+        if [ -z "$version" ]; then
+          echo "semver-generator produced no version" >&2
+          exit 1
+        fi
+        echo "semantic_version=${version}" >> "${GITHUB_OUTPUT}"
 
     - name: Format version
       id: format
