@@ -106,7 +106,10 @@ jobs:
     name: Test
     needs: preflight
     runs-on: ${{ fromJSON(startsWith(inputs.runner || vars.SHARED_ACTIONS_RUNNER || 'ubuntu-latest', '{') && (inputs.runner || vars.SHARED_ACTIONS_RUNNER || 'ubuntu-latest') || format('"{0}"', inputs.runner || vars.SHARED_ACTIONS_RUNNER || 'ubuntu-latest')) }}
-    timeout-minutes: 30
+    # Must exceed a repository's GOFLAGS -timeout (pipemaster sets 40m): with
+    # 30m the job was cancelled mid-run before go test could report its own
+    # timeout, leaving the package's stack trace cut off.
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v7
