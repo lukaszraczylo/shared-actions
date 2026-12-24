@@ -183,7 +183,7 @@ jobs:
           NPM_SCOPE: ${{ inputs.npm-registry-scope }}
           NPM_URL: ${{ inputs.npm-registry-url }}
           NPM_TOKEN: ${{ secrets.npm-registry-token }}
-          CONFIG_FILE: ${{ runner.temp }}/renovate-autoupdate-config.json
+          CONFIG_FILE: /tmp/renovate-autoupdate-config-${{ github.run_id }}.json
         run: |
           # The token goes to jq through the environment, never argv, and the config print below hides it.
           export NPMRC=""
@@ -270,18 +270,19 @@ jobs:
               )
             }
             | if $ENV.NPMRC != "" then .npmrc = $ENV.NPMRC | .customEnvVariables = {NPM_CONFIG_USERCONFIG: $ENV.RENOVATE_NPMRC_FILE} else . end' > "$CONFIG_FILE"
-          # The Renovate container bind-mounts this file and runs as its own uid (12021),
-          # so the file must be readable regardless of the runner service's umask. A
-          # runner with a strict umask (the mac-mini) otherwise leaves it 0600 and Renovate
-          # dies with "Error parsing config file" (EACCES). The NPMRC write above already
-          # guards its umask; this one did not.
+          # The Renovate container bind-mounts this file from the host. On the mac-mini
+          # runners its Docker VM does not share ${{ runner.temp }} (_work/_temp), so the
+          # mount resolved to nothing and Renovate died with "Error parsing config file".
+          # /tmp is shared with the container (see RENOVATE_NPMRC_FILE above), so the
+          # config lives there too. The file is still chmod a+r for a strict runner umask
+          # (the container runs as its own uid, 12021).
           chmod a+r "$CONFIG_FILE"
           jq 'if has("npmrc") then .npmrc = "<redacted>" else . end' "$CONFIG_FILE"
 
       - name: Run Renovate
         uses: renovatebot/github-action@v48.0.4
         with:
-          configurationFile: ${{ runner.temp }}/renovate-autoupdate-config.json
+          configurationFile: /tmp/renovate-autoupdate-config-${{ github.run_id }}.json
           token: ${{ github.token }}
           renovate-version: ${{ inputs.renovate-version }}
         env:
@@ -290,6 +291,10 @@ jobs:
       - name: Remove the registry token file
         if: always() && env.RENOVATE_NPMRC_FILE != ''
         run: rm -f "$RENOVATE_NPMRC_FILE"
+
+      - name: Remove the Renovate config file
+        if: always()
+        run: rm -f "/tmp/renovate-autoupdate-config-${{ github.run_id }}.json"
 
       - name: List the update branches
         id: list
