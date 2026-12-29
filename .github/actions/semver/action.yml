@@ -27,7 +27,7 @@ runs:
       shell: bash
       env:
         SEMVER_CONFIG: ${{ inputs.config-file }}
-        SEMVER_VERSION: "1.18.82"
+        SEMVER_VERSION: "1.18.96"
       run: |
         set -euo pipefail
         case "$(uname -s)" in
